@@ -1,0 +1,250 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Портфолио — Timonit</title>
+  <meta name="description" content="Портфолио: веб-разработка и 3D-визуализация продуктов." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="logo" href="#top">T<span class="dot">.</span></a>
+      <nav class="nav-links">
+        <a href="#work">Работы</a>
+        <a href="#about">Обо мне</a>
+        <a href="#contact" class="btn btn-small">Связаться</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero container">
+      <p class="eyebrow">Веб · 3D · Анимация</p>
+      <h1>Делаю сайты и <span class="accent">product-визуал</span>, который продаёт</h1>
+      <p class="lead">Промо-лендинги, интерактивные виджеты и реалистичные 3D-рендеры для товаров и брендов.</p>
+      <div class="hero-actions">
+        <a class="btn" href="#work">Смотреть работы</a>
+        <a class="btn btn-ghost" href="#contact">Заказать проект</a>
+      </div>
+      <div class="hero-stats">
+        <div class="stat"><span class="stat-num">5</span><span class="stat-label">кейсов</span></div>
+        <div class="stat"><span class="stat-num">3D</span><span class="stat-label">product-рендер</span></div>
+        <div class="stat"><span class="stat-num">Web</span><span class="stat-label">лендинги и JS</span></div>
+      </div>
+    </section>
+
+    <section id="work" class="section container">
+      <div class="section-head">
+        <p class="eyebrow">Портфолио</p>
+        <h2>Избранные работы</h2>
+        <p class="section-lead">5 проектов: код, 3D-модели и анимация.</p>
+      </div>
+
+      <div class="grid">
+        <!-- WORK 1: CODE -->
+        <article class="card">
+          <a class="card-media card-media-link" href="assets/code/landing/index.html" target="_blank" rel="noopener" aria-label="Открыть демо лендинга TIMIX ENERGY">
+            <img class="media" src="assets/models/can/2.png" alt="Промо-лендинг энергетика TIMIX ENERGY — главный экран с 3D-рендером банки" loading="lazy" />
+            <span class="media-badge">Демо</span>
+          </a>
+          <div class="card-body">
+            <p class="card-tag">Веб-разработка / Промо</p>
+            <h3>Рекламная промо-страница TIMIX ENERGY</h3>
+            <p class="card-text">Стильная рекламная страница энергетика на основе 3D-рендеров: неоновая айдентика, кинематографичный hero, интерактивная галерея ракурсов, анимации и блок «как сделано» (3D-модель + подача + код). Полностью адаптивно.</p>
+            <ul class="meta">
+              <li>HTML/CSS/JS</li>
+              <li>3D + Web</li>
+              <li>Промо</li>
+            </ul>
+            <div class="card-links">
+              <a class="link" href="assets/code/landing/index.html" target="_blank" rel="noopener">Открыть демо</a>
+              <a class="link muted" href="assets/code/landing/index.html" target="_blank" rel="noopener">Код в папке проекта</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- WORK 2: CODE -->
+        <article class="card">
+          <div class="card-media placeholder alt">
+            <div class="ph-inner">
+              <span class="ph-tag">Код</span>
+              <p class="ph-title">Скриншот виджета</p>
+              <p class="ph-note">Добавьте изображение в <code>assets/code/tool.jpg</code></p>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">Веб-разработка</p>
+            <h3>Мини-инструмент / калькулятор</h3>
+            <p class="card-text">Интерактивный виджет с расчётом в реальном времени. Чистая логика и понятный интерфейс.</p>
+            <ul class="meta">
+              <li>JavaScript</li>
+              <li>UI</li>
+              <li>Деплой</li>
+            </ul>
+            <div class="card-links">
+              <a class="link" href="#">Демо</a>
+              <a class="link muted" href="#">Код</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- WORK 3: 3D MODEL -->
+        <article class="card">
+          <div class="card-media gallery" data-gallery>
+            <div class="gallery-main">
+              <img class="media gallery-main-img" src="assets/models/can/2.png" alt="TIMIX ENERGY — фронтальный рендер банки 500 мл" loading="lazy" />
+            </div>
+            <div class="gallery-thumbs" aria-label="Ракурсы рендера">
+              <button class="thumb is-active" type="button" data-src="assets/models/can/2.png" data-alt="TIMIX ENERGY — фронтальный рендер банки 500 мл">
+                <img src="assets/models/can/2.png" alt="Ракурс 1: фронтальный" loading="lazy" />
+              </button>
+              <button class="thumb" type="button" data-src="assets/models/can/3.png" data-alt="TIMIX ENERGY — ракурс 3/4 справа">
+                <img src="assets/models/can/3.png" alt="Ракурс 2: 3/4 справа" loading="lazy" />
+              </button>
+              <button class="thumb" type="button" data-src="assets/models/can/1.png" data-alt="TIMIX ENERGY — динамичный ракурс 3/4 слева">
+                <img src="assets/models/can/1.png" alt="Ракурс 3: 3/4 слева" loading="lazy" />
+              </button>
+              <button class="thumb" type="button" data-src="assets/models/can/5.png" data-alt="TIMIX ENERGY — динамичный наклонный промо-кадр">
+                <img src="assets/models/can/5.png" alt="Ракурс 4: динамичный" loading="lazy" />
+              </button>
+              <button class="thumb" type="button" data-src="assets/models/can/8.png" data-alt="TIMIX ENERGY — героический ракурс снизу вверх">
+                <img src="assets/models/can/8.png" alt="Ракурс 5: low-angle" loading="lazy" />
+              </button>
+              <button class="thumb" type="button" data-src="assets/models/can/4.png" data-alt="TIMIX ENERGY — вид сзади, состав и штрих-код">
+                <img src="assets/models/can/4.png" alt="Ракурс 6: вид сзади" loading="lazy" />
+              </button>
+            </div>
+            <div class="gallery-video">
+              <p class="gallery-video-label">360° turntable</p>
+              <video class="gallery-video-el" autoplay loop muted playsinline controls preload="metadata">
+                <source src="assets/animation/can-turntable.mp4" type="video/mp4" />
+                <source src="assets/animation/can-turntable.mkv" type="video/x-matroska" />
+              </video>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">3D-модель</p>
+            <h3>TIMIX ENERGY — визуализация упаковки</h3>
+            <p class="card-text">3D-моделирование и студийная визуализация банки энергетика для маркетплейсов и рекламы. Проработаны форма, материалы металла, фирменная этикетка и неоновая студийная подсветка. Подготовлено 10 ракурсов (hero, 3/4, динамика, low-angle, макро-детали, оборот) и 360° turntable-анимация.</p>
+            <ul class="meta">
+              <li>Blender</li>
+              <li>Cycles</li>
+              <li>Product render</li>
+              <li>360° turntable</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- WORK 4: 3D MODEL -->
+        <article class="card">
+          <div class="card-media placeholder cool">
+            <div class="ph-inner">
+              <span class="ph-tag">3D</span>
+              <p class="ph-title">Рендер low-poly пропса</p>
+              <p class="ph-note">Добавьте рендер в <code>assets/models/prop/render-1.jpg</code></p>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">3D-модель</p>
+            <h3>Стилизованный low-poly пропс</h3>
+            <p class="card-text">Стилизованная модель с чистым силуэтом и аккуратной палитрой. Подходит для игр и иллюстраций.</p>
+            <ul class="meta">
+              <li>Blender</li>
+              <li>Low-poly</li>
+              <li>Stylized</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- WORK 5: ANIMATION / SHOWREEL -->
+        <article class="card card-wide">
+          <div class="card-media" style="aspect-ratio: 16 / 7; background:#0b0a10;">
+            <video class="media" autoplay loop muted playsinline controls preload="metadata" poster="assets/models/can/2.png" style="width:100%;height:100%;object-fit:cover;display:block;">
+              <source src="assets/animation/can-turntable.mp4" type="video/mp4" />
+              <source src="assets/animation/can-turntable.mkv" type="video/x-matroska" />
+              Ваш браузер не поддерживает видео. Откройте <a href="assets/animation/can-turntable.mkv">файл turntable</a>.
+            </video>
+          </div>
+          <div class="card-body">
+            <p class="card-tag">Анимация</p>
+            <h3>360° turntable — TIMIX ENERGY</h3>
+            <p class="card-text">Плавный круговой облёт камеры вокруг 3D-модели банки (201 кадр). Готовый формат для карточки товара, промо и showreel. Видео можно расширить до полного 30–45 сек ролика с титрами и дополнительными ракурсами.</p>
+            <ul class="meta">
+              <li>Blender</li>
+              <li>Cycles</li>
+              <li>Turntable 360°</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="about" class="section section-alt">
+      <div class="container about">
+        <div>
+          <p class="eyebrow">Обо мне</p>
+          <h2>Timonit</h2>
+          <p class="about-text">Я создаю промо-сайты и 3D-визуализации продуктов. Помогаю показать товар понятно и красиво: от рендера для карточки до лендинга с заявкой.</p>
+          <p class="about-text muted-text">Замените этот текст на 2–3 предложения о себе: что делаете, в каких инструментах работаете, что можно заказать.</p>
+        </div>
+        <div class="skills-card">
+          <h3>Инструменты</h3>
+          <ul class="skills">
+            <li>Blender (моделинг, рендер, анимация)</li>
+            <li>HTML / CSS / JavaScript</li>
+            <li>Product-визуализация</li>
+            <li>Адаптивная вёрстка</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section container contact">
+      <p class="eyebrow">Контакты</p>
+      <h2>Обсудим ваш проект</h2>
+      <p class="section-lead">Напишите мне — отвечу и предложу формат работы.</p>
+      <div class="contact-links">
+        <a class="btn" href="https://t.me/Kot039t" target="_blank" rel="noopener">Telegram</a>
+        <a class="btn btn-ghost" href="mailto:Timonit123090807@gmail.com">Timonit123090807@gmail.com</a>
+      </div>
+      <p class="contact-note">Telegram: @Kot039t · Email: Timonit123090807@gmail.com</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© 2026 Timonit</span>
+      <span class="muted-text">Сделано с вниманием к деталям</span>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-gallery]').forEach((gallery) => {
+      const main = gallery.querySelector('.gallery-main-img');
+      const thumbs = gallery.querySelectorAll('.thumb');
+      thumbs.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const src = btn.getAttribute('data-src');
+          const alt = btn.getAttribute('data-alt') || '';
+          if (!src || !main) return;
+          main.style.opacity = '0.35';
+          const img = new Image();
+          img.onload = () => {
+            main.src = src;
+            main.alt = alt;
+            main.style.opacity = '1';
+          };
+          img.src = src;
+          thumbs.forEach((t) => t.classList.toggle('is-active', t === btn));
+        });
+      });
+    });
+  </script>
+</body>
+</html>
+
