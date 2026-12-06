@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Калькулятор стоимости — 3D и лендинг</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0f1115; --panel:#171a21; --panel2:#1d2230; --ink:#f3f4f8; --muted:#a7adba;
+      --line:rgba(255,255,255,.09); --accent:#7c6cff; --accent2:#4ee2c8; --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:"Manrope",system-ui,sans-serif;background:radial-gradient(ellipse 60% 50% at 20% 0%, rgba(124,108,255,.22), transparent 60%), radial-gradient(ellipse 40% 40% at 90% 20%, rgba(78,226,200,.12), transparent 60%), var(--bg);color:var(--ink);min-height:100vh;padding:28px}
+    .wrap{max-width:980px;margin:0 auto}
+    .top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap}
+    .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:.75rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#d7d3ff;margin-bottom:12px}
+    .eyebrow:before{content:"";width:28px;height:2px;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:2px}
+    h1{margin:0 0 10px;font-size:clamp(1.7rem,4vw,2.8rem);line-height:1.1;letter-spacing:-.02em}
+    .lead{margin:0;color:var(--muted);max-width:620px;line-height:1.75}
+    .badge{padding:10px 14px;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:10px;color:#d8dbe5;font-size:.82rem;font-weight:700}
+    .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:22px}
+    .panel{background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:20px;padding:24px}
+    .panel h2{margin:0 0 18px;font-size:1.05rem}
+    .group{margin-bottom:20px}
+    .label{display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;font-size:.88rem;font-weight:700;color:#e8e9ef}
+    .label span:last-child{color:#bdb7ff;font-weight:800}
+    .options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .opt{position:relative}
+    .opt input{position:absolute;opacity:0;pointer-events:none}
+    .opt label{display:flex;flex-direction:column;gap:4px;min-height:78px;padding:14px;border:1px solid rgba(255,255,255,.1);background:#141821;border-radius:12px;cursor:pointer;transition:.2s}
+    .opt label:hover{border-color:rgba(124,108,255,.5);transform:translateY(-1px)}
+    .opt input:checked + label{border-color:rgba(124,108,255,.9);background:rgba(124,108,255,.14);box-shadow:0 0 0 3px rgba(124,108,255,.12) inset}
+    .opt-title{font-size:.88rem;font-weight:800}
+    .opt-desc{font-size:.74rem;color:var(--muted);line-height:1.45}
+    .range-row{display:flex;align-items:center;gap:14px}
+    input[type=range]{width:100%;accent-color:var(--accent)}
+    .range-val{min-width:52px;text-align:center;padding:10px 12px;background:#141821;border:1px solid var(--line);border-radius:10px;font-weight:800}
+    .select, .text{
+      width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);
+      background:#141821;color:#fff;font:inherit;outline:none;
+    }
+    .select:focus,.text:focus{border-color:rgba(124,108,255,.8);box-shadow:0 0 0 4px rgba(124,108,255,.12)}
+    .checks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .check{display:flex;align-items:flex-start;gap:10px;padding:12px 12px;border:1px solid rgba(255,255,255,.08);background:#141821;border-radius:12px;cursor:pointer}
+    .check input{margin-top:3px;accent-color:var(--accent)}
+    .check strong{display:block;font-size:.86rem;margin-bottom:2px}
+    .check span{display:block;font-size:.74rem;color:var(--muted);line-height:1.45}
+    /* Summary */
+    .summary{position:sticky;top:16px}
+    .price-box{padding:22px;border-radius:16px;background:linear-gradient(180deg,rgba(124,108,255,.18),rgba(78,226,200,.06));border:1px solid rgba(124,108,255,.28);margin-bottom:18px}
+    .price-label{font-size:.76rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#d7d3ff;margin-bottom:8px}
+    .price{font-size:clamp(2rem,4vw,3rem);font-weight:800;line-height:1;margin-bottom:6px}
+    .price-note{color:#d2d6e2;font-size:.86rem;line-height:1.6}
+    .lines{display:flex;flex-direction:column;gap:0;margin-bottom:18px}
+    .line{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+    .line:last-child{border-bottom:0}
+    .line span:first-child{color:var(--muted)}
+    .line span:last-child{font-weight:700;text-align:right}
+    .total-line{padding-top:14px;margin-top:4px;border-top:1px solid rgba(255,255,255,.16);font-size:1rem}
+    .total-line span:last-child{color:#cfc7ff;font-size:1.05rem}
+    .cta{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 18px;border-radius:12px;border:1px solid transparent;font:inherit;font-weight:800;font-size:.9rem;cursor:pointer;text-decoration:none;transition:.2s}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),#5a7bff);color:#fff;box-shadow:0 10px 24px rgba(124,108,255,.28)}
+    .btn-primary:hover{transform:translateY(-1px)}
+    .btn-ghost{background:transparent;border-color:rgba(255,255,255,.16);color:#fff}
+    .btn-ghost:hover{background:rgba(255,255,255,.06)}
+    .small{margin-top:14px;color:#9ea5b4;font-size:.76rem;line-height:1.7}
+    .toast{display:none;margin-top:12px;padding:12px 14px;background:rgba(78,226,200,.1);border:1px solid rgba(78,226,200,.28);color:#d9fff8;border-radius:10px;font-size:.84rem;line-height:1.6}
+    .toast.show{display:block}
+    @media (max-width: 860px){.grid{grid-template-columns:1fr}.summary{position:static}}
+    @media (max-width: 640px){body{padding:16px}.options{grid-template-columns:1fr}.checks{grid-template-columns:1fr}.panel{padding:18px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="eyebrow">Интерактивный инструмент</div>
+        <h1>Калькулятор стоимости</h1>
+        <p class="lead">Быстрый расчёт бюджета для 3D-визуализации продукта и промо-лендинга. Цена обновляется в реальном времени — можно сразу отправить заявку.</p>
+      </div>
+      <div class="badge">JS / UI / расчёт в реальном времени</div>
+    </div>
+
+    <div class="grid">
+      <section class="panel">
+        <h2>Параметры проекта</h2>
+
+        <div class="group">
+          <div class="label"><span>Тип услуги</span></div>
+          <div class="options" id="serviceOptions">
+            <div class="opt">
+              <input type="radio" name="service" id="srv3d" value="3d" checked>
+              <label for="srv3d"><span class="opt-title">3D-визуал</span><span class="opt-desc">Рендеры продукта для маркетплейса/рекламы</span></label>
+            </div>
+            <div class="opt">
+              <input type="radio" name="service" id="srvLanding" value="landing">
+              <label for="srvLanding"><span class="opt-title">Лендинг</span><span class="opt-desc">Промо-страница под товар или услугу</span></label>
+            </div>
+            <div class="opt">
+              <input type="radio" name="service" id="srvPack" value="pack">
+              <label for="srvPack"><span class="opt-title">3D + Лендинг</span><span class="opt-desc">Визуал и сайт в одном пакете</span></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="group" id="rendersGroup">
+          <div class="label"><span>Количество рендеров</span><span id="rendersOut">4 шт.</span></div>
+          <div class="range-row">
+            <input type="range" id="renders" min="1" max="10" value="4">
+            <div class="range-val" id="rendersVal">4</div>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="label"><span>Сложность</span></div>
+          <select class="select" id="complexity">
+            <option value="1">Базовая — простой объект, 1 материал</option>
+            <option value="1.35" selected>Стандарт — упаковка/продукт, этикетка, студийный свет</option>
+            <option value="1.8">Повышенная — сложная сцена, много деталей</option>
+          </select>
+        </div>
+
+        <div class="group">
+          <div class="label"><span>Срок</span></div>
+          <select class="select" id="deadline">
+            <option value="1.25">Срочно (1–2 дня) +25%</option>
+            <option value="1" selected>Обычно (3–5 дней)</option>
+            <option value="0.9">Не горит (7+ дней) -10%</option>
+          </select>
+        </div>
+
+        <div class="group" style="margin-bottom:0">
+          <div class="label"><span>Дополнительно</span></div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="optTurntable" checked><div><strong>Turntable 360°</strong><span>Анимация облёта модели</span></div></label>
+            <label class="check"><input type="checkbox" id="optSource"><div><strong>Исходники</strong><span>.blend / исходные файлы</span></div></label>
+            <label class="check"><input type="checkbox" id="optAdapt" checked><div><strong>Адаптив</strong><span>Мобильная версия (для лендинга)</span></div></label>
+            <label class="check"><input type="checkbox" id="optCopy"><div><strong>Тексты/структура</strong><span>Помощь с оффером и блоками</span></div></label>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel summary">
+        <h2>Итог расчёта</h2>
+        <div class="price-box">
+          <div class="price-label">Ориентировочная стоимость</div>
+          <div class="price" id="totalPrice">0 ₽</div>
+          <div class="price-note" id="priceNote">Расчёт обновляется автоматически при изменении параметров.</div>
+        </div>
+
+        <div class="lines">
+          <div class="line"><span>Услуга</span><span id="sumService">—</span></div>
+          <div class="line"><span>База</span><span id="sumBase">—</span></div>
+          <div class="line"><span>Рендеры / объём</span><span id="sumRenders">—</span></div>
+          <div class="line"><span>Доп. опции</span><span id="sumExtras">—</span></div>
+          <div class="line"><span>Срок</span><span id="sumDeadline">—</span></div>
+          <div class="line total-line"><span>Итого</span><span id="sumTotal">—</span></div>
+        </div>
+
+        <div class="cta">
+          <button class="btn btn-primary" id="copyBtn" type="button">Скопировать расчёт</button>
+          <a class="btn btn-ghost" id="tgLink" href="https://t.me/Kot039t" target="_blank" rel="noopener">Написать в Telegram</a>
+        </div>
+        <div class="toast" id="toast">Расчёт скопирован. Можно вставить в сообщение клиенту или в Telegram.</div>
+        <p class="small">* Цена ориентировочная и помогает быстро оценить бюджет. Точная стоимость зависит от ТЗ, референсов и количества правок.</p>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const els = {
+      service: () => document.querySelector('input[name="service"]:checked').value,
+      renders: document.getElementById('renders'),
+      rendersOut: document.getElementById('rendersOut'),
+      rendersVal: document.getElementById('rendersVal'),
+      rendersGroup: document.getElementById('rendersGroup'),
+      complexity: document.getElementById('complexity'),
+      deadline: document.getElementById('deadline'),
+      optTurntable: document.getElementById('optTurntable'),
+      optSource: document.getElementById('optSource'),
+      optAdapt: document.getElementById('optAdapt'),
+      optCopy: document.getElementById('optCopy'),
+      totalPrice: document.getElementById('totalPrice'),
+      priceNote: document.getElementById('priceNote'),
+      sumService: document.getElementById('sumService'),
+      sumBase: document.getElementById('sumBase'),
+      sumRenders: document.getElementById('sumRenders'),
+      sumExtras: document.getElementById('sumExtras'),
+      sumDeadline: document.getElementById('sumDeadline'),
+      sumTotal: document.getElementById('sumTotal'),
+      copyBtn: document.getElementById('copyBtn'),
+      toast: document.getElementById('toast')
+    };
+
+    const fmt = (n) => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
+
+    function calc() {
+      const service = els.service();
+      const renders = Number(els.renders.value);
+      const complexity = Number(els.complexity.value);
+      const deadline = Number(els.deadline.value);
+      const turntable = els.optTurntable.checked;
+      const source = els.optSource.checked;
+      const adapt = els.optAdapt.checked;
+      const copy = els.optCopy.checked;
+
+      els.rendersOut.textContent = renders + ' шт.';
+      els.rendersVal.textContent = renders;
+
+      // Show renders slider mostly for 3D / pack
+      els.rendersGroup.style.opacity = (service === 'landing') ? '0.55' : '1';
+
+      let base = 0;
+      let serviceName = '';
+      let rendersCost = 0;
+
+      if (service === '3d') {
+        base = 2500;
+        serviceName = '3D-визуализация';
+        rendersCost = renders * 900;
+      } else if (service === 'landing') {
+        base = 8000;
+        serviceName = 'Промо-лендинг';
+        rendersCost = renders * 250; // as content blocks/screens complexity proxy
+      } else {
+        base = 9500;
+        serviceName = '3D + Лендинг';
+        rendersCost = renders * 850;
+      }
+
+      let extras = 0;
+      const extraNames = [];
+      if (turntable) { extras += (service === 'landing') ? 1500 : 2500; extraNames.push('turntable 360°'); }
+      if (source) { extras += 1500; extraNames.push('исходники'); }
+      if (adapt && service !== '3d') { extras += 2000; extraNames.push('адаптив'); }
+      if (adapt && service === '3d') { extras += 0; }
+      if (copy) { extras += 1500; extraNames.push('тексты/структура'); }
+
+      const subtotal = (base + rendersCost + extras) * complexity;
+      const total = subtotal * deadline;
+      const deadlineLabel = deadline > 1 ? 'срочно (+25%)' : deadline < 1 ? 'не срочно (-10%)' : 'стандарт';
+      const rendersLabel = service === 'landing' ? renders + ' блоков/экранов' : renders + ' рендер(ов)';
+
+      els.totalPrice.textContent = fmt(total);
+      els.priceNote.textContent = 'Пакет: ' + serviceName + ' · ' + rendersLabel + ' · срок: ' + deadlineLabel + '.';
+      els.sumService.textContent = serviceName;
+      els.sumBase.textContent = fmt(base);
+      els.sumRenders.textContent = fmt(rendersCost) + ' (' + rendersLabel + ')';
+      els.sumExtras.textContent = extras ? fmt(extras) : '0 ₽';
+      els.sumDeadline.textContent = deadlineLabel;
+      els.sumTotal.textContent = fmt(total);
+
+      return { serviceName, rendersLabel, deadlineLabel, total, extras: extraNames };
+    }
+
+    function buildSummary() {
+      const d = calc();
+      return [
+        'Расчёт стоимости',
+        'Услуга: ' + d.serviceName,
+        'Объём: ' + d.rendersLabel,
+        'Срок: ' + d.deadlineLabel,
+        'Дополнительно: ' + (d.extras.length ? d.extras.join(', ') : 'нет'),
+        'Итого (ориентировочно): ' + fmt(d.total)
+      ].join('\n');
+    }
+
+    document.querySelectorAll('input, select').forEach((el) => {
+      el.addEventListener('input', calc);
+      el.addEventListener('change', calc);
+    });
+
+    els.copyBtn.addEventListener('click', async () => {
+      const text = buildSummary();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      els.toast.classList.add('show');
+      setTimeout(() => els.toast.classList.remove('show'), 2500);
+    });
+
+    calc();
+  </script>
+</body>
+</html>

@@ -312,6 +312,43 @@ code {
   z-index: 1;
 }
 
+/* Tool preview (work 2) */
+.tool-preview {
+  aspect-ratio: 4 / 3;
+  background: #12141a;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+}
+.tool-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  background: #1a1d25;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  min-height: 42px;
+}
+.tool-preview-dot { width: 9px; height: 9px; border-radius: 50%; background: #3a3f4a; }
+.tool-preview-dot:nth-child(1){ background:#ff6b6b; }
+.tool-preview-dot:nth-child(2){ background:#f2c94c; }
+.tool-preview-dot:nth-child(3){ background:#6bcb77; }
+.tool-preview-title {
+  margin-left: 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #b8beca;
+  letter-spacing: 0.02em;
+}
+.tool-iframe {
+  width: 100%;
+  flex: 1;
+  border: 0;
+  background: #0f1115;
+  min-height: 320px;
+}
+
 /* Placeholder for empty slots */
 .placeholder {
   display: flex;
