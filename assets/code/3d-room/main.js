@@ -138,9 +138,19 @@ document.getElementById('mobileTipClose').addEventListener('click', () => mobile
    LOAD MODEL
    ========================= */
 const loader = new GLTFLoader();
-loader.load(
-  '../../models/prop/workspace.glb',
-  (gltf) => {
+function loadModel() {
+  const candidates = [
+    '../../models/prop/workspace.glb',
+    './workspace.glb',
+    '/portfolio/assets/models/prop/workspace.glb'
+  ];
+  let attempt = 0;
+
+  const tryLoad = () => {
+    const url = candidates[attempt];
+    loader.load(
+      url,
+      (gltf) => { try {
     const model = gltf.scene;
 
     // First pass: shadows/material defaults
@@ -189,7 +199,6 @@ loader.load(
 
     camera.position.copy(DEFAULT_CAM_POS);
     camera.near = Math.max(0.05, dist / 100);
-    camera.far = Math.max(50, dist * 20);
     camera.far = Math.max(50, dist * 20);
     camera.updateProjectionMatrix();
     controls.target.copy(DEFAULT_TARGET);
@@ -355,20 +364,44 @@ loader.load(
     showMobileTip();
     console.log('Interactables:', Object.keys(interactables));
     console.log('Model size:', size2, 'center:', center2);
-  },
-  (xhr) => {
-    const total = xhr.total || 176740;
-    const pct = Math.min(100, Math.round((xhr.loaded / total) * 100));
-    loadingFill.style.width = pct + '%';
-    loadingPercent.textContent = pct + '%';
-  },
-  (err) => {
-    console.error('GLB load error', err);
-    loadingPercent.textContent = 'Ошибка загрузки 3D-модели';
-    loadingFill.style.width = '100%';
-    loadingFill.style.background = '#ff6b7a';
-  }
-);
+      } catch (e) {
+        console.error('Scene setup error after GLB load:', e);
+        loadingPercent.textContent = 'Ошибка инициализации сцены';
+        loadingFill.style.width = '100%';
+        loadingFill.style.background = '#ff6b7a';
+      }
+      },
+      (xhr) => {
+        const total = xhr.total || 176740;
+        const pct = Math.min(100, Math.round((xhr.loaded / total) * 100));
+        loadingFill.style.width = pct + '%';
+        loadingPercent.textContent = pct + '%';
+      },
+      (err) => {
+        console.warn('GLB load failed for', url, err);
+        attempt += 1;
+        if (attempt < candidates.length) {
+          loadingPercent.textContent = 'Пробую другой путь к модели...';
+          tryLoad();
+          return;
+        }
+        console.error('GLB load error', err);
+        const msg = (err && (err.message || err.toString())) ? (err.message || err.toString()) : 'unknown';
+        loadingPercent.textContent = 'Ошибка загрузки 3D-модели';
+        loadingFill.style.width = '100%';
+        loadingFill.style.background = '#ff6b7a';
+        const hint = document.createElement('div');
+        hint.style.cssText = 'margin-top:10px;font-size:12px;color:#ffb3bd;line-height:1.5;word-break:break-word;';
+        hint.textContent = msg + ' (путь: ' + url + '). Откройте через локальный сервер/Pages (не file://).';
+        loadingPercent.insertAdjacentElement('afterend', hint);
+      }
+    );
+  };
+
+  tryLoad();
+}
+
+loadModel();
 
 function hideLoading() {
   loadingFill.style.width = '100%';
