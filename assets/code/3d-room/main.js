@@ -139,10 +139,11 @@ document.getElementById('mobileTipClose').addEventListener('click', () => mobile
    ========================= */
 const loader = new GLTFLoader();
 function loadModel() {
+  const base = new URL('.', import.meta.url);
   const candidates = [
-    '../../models/prop/workspace.glb',
-    './workspace.glb',
-    '/portfolio/assets/models/prop/workspace.glb'
+    new URL('../../models/prop/workspace.glb', base).href,
+    new URL('./workspace.glb', base).href,
+    new URL('/portfolio/assets/models/prop/workspace.glb', window.location.origin).href,
   ];
   let attempt = 0;
 
