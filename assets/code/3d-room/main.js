@@ -12,26 +12,27 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.2;
+renderer.toneMappingExposure = 1.35;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0a0a12);
-scene.fog = new THREE.FogExp2(0x0a0a12, 0.012);
+const fogColor = new THREE.Color(0x090713);
+scene.background = fogColor;
+scene.fog = new THREE.FogExp2(fogColor, 0.035); // soft cinematic haze
 
-const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
 // Will be recalculated after model load (bounding box). Safe fallback:
-const DEFAULT_CAM_POS = new THREE.Vector3(3.8, 3.0, 5.2);
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.9, 0);
+const DEFAULT_CAM_POS = new THREE.Vector3(4.8, 3.4, 6.2);
+const DEFAULT_TARGET = new THREE.Vector3(0, 0.85, 0);
 camera.position.copy(DEFAULT_CAM_POS);
 
 const controls = new OrbitControls(camera, canvas);
 controls.target.copy(DEFAULT_TARGET);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.minDistance = 2.8;
-controls.maxDistance = 9;
+controls.minDistance = 3.5;
+controls.maxDistance = 14;
 controls.maxPolarAngle = Math.PI * 0.49;
 controls.minPolarAngle = Math.PI * 0.2;
 controls.enablePan = false;
@@ -86,7 +87,37 @@ scene.add(pcNeon);
 // Neon accent: purple from lamp/back side (position refined after model load)
 const lampNeon = new THREE.PointLight(0x8b5cf6, 12, 6, 2);
 lampNeon.position.set(-1.8, 2.0, -0.8);
+
 scene.add(lampNeon);
+
+// Fake volumetric "RTX-like" light rays (cheap, no postprocessing dependency)
+const rayGroup = new THREE.Group();
+scene.add(rayGroup);
+function makeLightRay({ color, opacity=0.08, sx=1, sy=1, sz=1 }) {
+  const geo = new THREE.ConeGeometry(0.55, 3.8, 48, 1, true);
+  const mat = new THREE.MeshBasicMaterial({
+    color, transparent: true, opacity,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.scale.set(sx, sy, sz);
+  m.renderOrder = 2;
+  rayGroup.add(m);
+  return m;
+}
+const warmRay = makeLightRay({ color: 0xffd9a8, opacity: 0.05, sx: 1.5, sy: 1.4, sz: 1.5 });
+const pcRay   = makeLightRay({ color: 0x63f2ff, opacity: 0.035, sx: 0.8, sy: 0.9, sz: 0.8 });
+const lampRay = makeLightRay({ color: 0xa77bff, opacity: 0.045, sx: 1.0, sy: 1.2, sz: 1.0 });
+warmRay.position.set(2.4, 3.2, 2.4); warmRay.rotation.set(Math.PI*0.98, 0.2, -0.35);
+pcRay.position.set(-0.2, 1.7, 1.2);   pcRay.rotation.set(Math.PI*0.55, 0.0, 0.15);
+lampRay.position.set(-1.6, 2.8, -0.4); lampRay.rotation.set(Math.PI*0.95, -0.2, 0.35);
+// subtle dust/haze panel
+const hazeGeo = new THREE.PlaneGeometry(12, 7);
+const hazeMat = new THREE.MeshBasicMaterial({ color: 0x8b6cff, transparent: true, opacity: 0.016, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const haze = new THREE.Mesh(hazeGeo, hazeMat);
+haze.position.set(0, 2.3, -1.5);
+rayGroup.add(haze);
+
 
 // Screen glow (kept as separate accent; intensity animated in render loop)
 const screenGlow = new THREE.PointLight(0x7a8cff, 2.0, 3.5, 2);
@@ -195,8 +226,8 @@ function loadModel() {
     const maxDim = Math.max(size2.x, size2.y, size2.z);
     const fov = camera.fov * (Math.PI / 180);
     const fitDist = (maxDim / 2) / Math.tan(fov / 2);
-    const dist = fitDist * 1.55; // padding so full desk is visible
-    const elev = THREE.MathUtils.degToRad(36); // ~36deg elevation
+    const dist = fitDist * 2.05; // pulled back: full desk + room visible
+    const elev = THREE.MathUtils.degToRad(32); // cinematic angle
     const yaw = THREE.MathUtils.degToRad(35);  // front-right 3/4 view
     DEFAULT_CAM_POS.set(
       Math.sin(yaw) * Math.cos(elev) * dist,
@@ -211,7 +242,7 @@ function loadModel() {
     camera.updateProjectionMatrix();
     controls.target.copy(DEFAULT_TARGET);
     controls.minDistance = Math.max(2.2, maxDim * 0.95);
-    controls.maxDistance = Math.max(9, dist * 2.2);
+    controls.maxDistance = Math.max(14, dist * 2.8);
     controls.update();
     camera.lookAt(DEFAULT_TARGET);
 
@@ -350,6 +381,7 @@ function loadModel() {
     // Ensure the stored default matches the final framed view
     DEFAULT_CAM_POS.copy(camera.position);
     DEFAULT_TARGET.copy(controls.target);
+
     if (interactables['PC']) {
       const b = new THREE.Box3().setFromObject(interactables['PC'].root);
       const c = b.getCenter(new THREE.Vector3());
@@ -370,13 +402,32 @@ function loadModel() {
       lampNeon.position.set(center2.x - size2.x * 0.3, size2.y * 0.9, center2.z - size2.z * 0.2);
     }
 
+    // Position fake rays relative to actual scene bounds
+    warmRay.position.set(center2.x + size2.x * 0.55, Math.max(3.0, size2.y * 1.8), center2.z + size2.z * 0.9);
+    warmRay.rotation.set(Math.PI * 0.98, 0.25, -0.35);
+    if (interactables['PC']) {
+      const b = new THREE.Box3().setFromObject(interactables['PC'].root);
+      const c = b.getCenter(new THREE.Vector3());
+      pcRay.position.set(c.x + 0.2, c.y + 0.2, c.z + 0.8);
+      pcRay.rotation.set(Math.PI * 0.52, 0.0, 0.15);
+    }
+    if (interactables['Lamp']) {
+      const b = new THREE.Box3().setFromObject(interactables['Lamp'].root);
+      const c = b.getCenter(new THREE.Vector3());
+      lampRay.position.set(c.x, b.max.y + 0.3, c.z + 0.2);
+      lampRay.rotation.set(Math.PI * 0.96, -0.2, 0.35);
+    }
+    haze.position.set(center2.x, Math.max(2.0, size2.y * 1.1), center2.z - size2.z * 0.8);
+    haze.scale.set(Math.max(1, size2.x * 1.2), Math.max(1, size2.y * 1.2), 1);
+
     hideLoading();
     showMobileTip();
     console.log('Interactables:', Object.keys(interactables));
     console.log('Model size:', size2, 'center:', center2);
       } catch (e) {
         console.error('Scene setup error after GLB load:', e);
-        const msg = (e && (e.message || e.toString())) ? (e.message || e.toString()) : 'unknown';
+        window.__roomError = e;
+        const msg = (e && (e.message || e.stack || e.toString())) ? (e.message || e.stack || e.toString()) : 'unknown';
         loadingPercent.textContent = 'Ошибка инициализации сцены: ' + msg;
         loadingFill.style.width = '100%';
         loadingFill.style.background = '#ff6b7a';
@@ -1468,4 +1519,4 @@ renderer.setAnimationLoop((now) => {
 });
 
 // cleanup temp files note: main2-5 were merged into main.js
-console.log('3D room ready');
+console.log('3D room v4 loaded');
