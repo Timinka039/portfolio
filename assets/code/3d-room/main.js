@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 /* =========================
    BASIC SETUP
@@ -11,58 +12,94 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0a0a12);
-scene.fog = new THREE.FogExp2(0x0a0a12, 0.035);
+scene.fog = new THREE.FogExp2(0x0a0a12, 0.012);
 
 const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-const DEFAULT_CAM_POS = new THREE.Vector3(0.2, 2.2, 4.6);
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.85, 0);
+// Will be recalculated after model load (bounding box). Safe fallback:
+const DEFAULT_CAM_POS = new THREE.Vector3(3.8, 3.0, 5.2);
+const DEFAULT_TARGET = new THREE.Vector3(0, 0.9, 0);
 camera.position.copy(DEFAULT_CAM_POS);
 
 const controls = new OrbitControls(camera, canvas);
 controls.target.copy(DEFAULT_TARGET);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
-controls.minDistance = 2.2;
-controls.maxDistance = 7;
+controls.minDistance = 2.8;
+controls.maxDistance = 9;
 controls.maxPolarAngle = Math.PI * 0.49;
-controls.minPolarAngle = Math.PI * 0.18;
+controls.minPolarAngle = Math.PI * 0.2;
 controls.enablePan = false;
 
 /* =========================
-   LIGHTING (dark neon purple/turquoise)
+   LIGHTING (studio + neon) / ENVIRONMENT
    ========================= */
-scene.add(new THREE.AmbientLight(0x8a7aff, 0.35));
-const keyLight = new THREE.DirectionalLight(0xfff1dd, 1.1);
-keyLight.position.set(2.5, 4.5, 3.5);
-keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(1024, 1024);
-keyLight.shadow.camera.near = 0.5;
-keyLight.shadow.camera.far = 15;
-keyLight.shadow.camera.left = -4; keyLight.shadow.camera.right = 4;
-keyLight.shadow.camera.top = 4; keyLight.shadow.camera.bottom = -4;
-scene.add(keyLight);
-const purpleLight = new THREE.PointLight(0x8b5cf6, 18, 12);
-purpleLight.position.set(-2.8, 2.2, 1.5); scene.add(purpleLight);
-const cyanLight = new THREE.PointLight(0x35e0d0, 14, 10);
-cyanLight.position.set(2.8, 1.8, 1.2); scene.add(cyanLight);
-const rimLight = new THREE.SpotLight(0x7c5cff, 12, 10, Math.PI * 0.35, 0.5, 1);
-rimLight.position.set(-1.5, 3.5, -2.5); rimLight.target.position.set(0, 0.8, 0);
-scene.add(rimLight); scene.add(rimLight.target);
-const screenGlow = new THREE.PointLight(0x7a6dff, 2.5, 3, 2);
-screenGlow.position.set(0, 1.25, -0.35); scene.add(screenGlow);
+// Procedural environment for realistic plastic/metal reflections
+const pmrem = new THREE.PMREMGenerator(renderer);
+const roomEnv = new RoomEnvironment();
+scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+scene.environmentIntensity = 0.4;
+pmrem.dispose();
 
-const floorGeo = new THREE.CircleGeometry(6, 64);
-const floorMat = new THREE.MeshStandardMaterial({ color: 0x12121a, roughness: 0.95, metalness: 0.1 });
+// Soft fill (cool blue-violet)
+const hemiLight = new THREE.HemisphereLight(0x9db7ff, 0x2a1f3a, 0.55);
+hemiLight.position.set(0, 4, 0);
+scene.add(hemiLight);
+
+// Key light: main shaping light from above-side with soft shadows
+const keyLight = new THREE.DirectionalLight(0xfff2df, 1.8);
+keyLight.position.set(3.5, 6.5, 4.5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 0.5;
+keyLight.shadow.camera.far = 20;
+keyLight.shadow.camera.left = -6;
+keyLight.shadow.camera.right = 6;
+keyLight.shadow.camera.top = 6;
+keyLight.shadow.camera.bottom = -6;
+keyLight.shadow.bias = -0.0005;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight);
+scene.add(keyLight.target);
+
+// Subtle rim to separate dark shapes from background
+const rimLight = new THREE.DirectionalLight(0x8b7dff, 0.6);
+rimLight.position.set(-4, 4, -3);
+scene.add(rimLight);
+
+// Neon accent: turquoise near PC front panel (position refined after model load)
+const pcNeon = new THREE.PointLight(0x06b6d4, 10, 5, 2);
+pcNeon.position.set(1.2, 1.0, 1.2);
+scene.add(pcNeon);
+
+// Neon accent: purple from lamp/back side (position refined after model load)
+const lampNeon = new THREE.PointLight(0x8b5cf6, 12, 6, 2);
+lampNeon.position.set(-1.8, 2.0, -0.8);
+scene.add(lampNeon);
+
+// Screen glow (kept as separate accent; intensity animated in render loop)
+const screenGlow = new THREE.PointLight(0x7a8cff, 2.0, 3.5, 2);
+screenGlow.position.set(0, 1.25, 0.2);
+scene.add(screenGlow);
+
+const floorGeo = new THREE.CircleGeometry(8, 64);
+const floorMat = new THREE.MeshStandardMaterial({ color: 0x171724, roughness: 0.92, metalness: 0.06 });
 const floor = new THREE.Mesh(floorGeo, floorMat);
-floor.rotation.x = -Math.PI / 2; floor.position.y = -0.01; floor.receiveShadow = true; scene.add(floor);
-const grid = new THREE.GridHelper(12, 24, 0x3a2a6a, 0x1a1830);
-grid.position.y = 0.001; grid.material.transparent = true; grid.material.opacity = 0.25; scene.add(grid);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -0.01;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(16, 32, 0x3a2a6a, 0x19162a);
+grid.position.y = 0.001;
+grid.material.transparent = true;
+grid.material.opacity = 0.18;
+scene.add(grid);
 
 /* =========================
    STATE
@@ -105,24 +142,73 @@ loader.load(
   '../../models/prop/workspace.glb',
   (gltf) => {
     const model = gltf.scene;
+
+    // First pass: shadows/material defaults
     model.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
-        if (obj.material && obj.material.isMeshStandardMaterial) {
-          obj.material.envMapIntensity = 0.6;
-          obj.material.needsUpdate = true;
+        const mat = obj.material;
+        if (mat && mat.isMeshStandardMaterial) {
+          mat.envMapIntensity = 0.9;
+          // keep colors vivid but not washed out under ACES
+          if (typeof mat.roughness === 'number') mat.roughness = Math.min(0.85, Math.max(0.15, mat.roughness));
+          if (typeof mat.metalness === 'number') mat.metalness = Math.min(0.6, mat.metalness);
+          mat.needsUpdate = true;
         }
       }
     });
     scene.add(model);
 
-    // Center/ground model
+    // Auto-center / ground using bounding box
     const box = new THREE.Box3().setFromObject(model);
+    const size = box.getSize(new THREE.Vector3());
     const center = box.getCenter(new THREE.Vector3());
     model.position.x -= center.x;
     model.position.z -= center.z;
     model.position.y -= box.min.y;
+
+    // Recompute after centering
+    const box2 = new THREE.Box3().setFromObject(model);
+    const size2 = box2.getSize(new THREE.Vector3());
+    const center2 = box2.getCenter(new THREE.Vector3());
+
+    // Frame the whole desk from an isometric-like angle (~35-40deg elevation)
+    const maxDim = Math.max(size2.x, size2.y, size2.z);
+    const fov = camera.fov * (Math.PI / 180);
+    const fitDist = (maxDim / 2) / Math.tan(fov / 2);
+    const dist = fitDist * 1.55; // padding so full desk is visible
+    const elev = THREE.MathUtils.degToRad(36); // ~36deg elevation
+    const yaw = THREE.MathUtils.degToRad(35);  // front-right 3/4 view
+    DEFAULT_CAM_POS.set(
+      Math.sin(yaw) * Math.cos(elev) * dist,
+      Math.max(size2.y * 1.15, center2.y + Math.sin(elev) * dist),
+      Math.cos(yaw) * Math.cos(elev) * dist
+    );
+    DEFAULT_TARGET.set(0, Math.max(0.55, size2.y * 0.42), 0); // desk center, slightly toward monitor/desk surface
+
+    camera.position.copy(DEFAULT_CAM_POS);
+    camera.near = Math.max(0.05, dist / 100);
+    camera.far = Math.max(50, dist * 20);
+    camera.far = Math.max(50, dist * 20);
+    camera.updateProjectionMatrix();
+    controls.target.copy(DEFAULT_TARGET);
+    controls.minDistance = Math.max(2.2, maxDim * 0.95);
+    controls.maxDistance = Math.max(9, dist * 2.2);
+    controls.update();
+    camera.lookAt(DEFAULT_TARGET);
+
+    // Fit shadow camera to model
+    const d = Math.max(size2.x, size2.z, 2) * 0.75;
+    keyLight.shadow.camera.left = -d;
+    keyLight.shadow.camera.right = d;
+    keyLight.shadow.camera.top = d;
+    keyLight.shadow.camera.bottom = -d;
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = Math.max(20, dist * 4);
+    keyLight.shadow.camera.updateProjectionMatrix();
+    keyLight.target.position.copy(DEFAULT_TARGET);
+    keyLight.target.updateMatrixWorld();
 
     const wanted = ['Mug', 'Mouse', 'Keyboard', 'PC', 'monitor', 'Mousepad', 'screen', 'screen_housing', 'stand', 'Desk', 'Lamp'];
     model.traverse((obj) => {
@@ -144,26 +230,131 @@ loader.load(
     if (interactables['Mouse'] && interactables['Mousepad']) {
       interactables['Mouse'].meshes.push(...interactables['Mousepad'].meshes);
     }
-    // screen glow reference
+
+    // Screen: make it a real glowing display
     if (interactables['screen'] && interactables['screen'].meshes.length) {
       screenMesh = interactables['screen'].meshes[0];
       screenMesh.material = screenMesh.material.clone();
-      screenMesh.material.emissive = new THREE.Color(0x2a2566);
-      screenMesh.material.emissiveIntensity = 0.8;
+      screenMesh.material.emissive = new THREE.Color(0x6f7cff);
+      screenMesh.material.emissiveIntensity = 1.2;
       screenMesh.material.needsUpdate = true;
       screenMesh.userData._origEmissive = screenMesh.material.emissive.clone();
-      screenMesh.userData._origEmissiveIntensity = 0.8;
+      screenMesh.userData._origEmissiveIntensity = 1.2;
     }
-    // position glow near monitor
+
+    // Emissive accents on PC/Lamp (light strips/screen) for realistic glow
+    const emissiveNameHints = ['light', 'lamp', 'screen', 'glow', 'emit', 'bulb', 'led', 'panel', 'strip'];
+    model.traverse((obj) => {
+      if (!obj.isMesh || !obj.material) return;
+      const name = (obj.name || '').toLowerCase();
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      const isHinted = emissiveNameHints.some(h => name.includes(h));
+      mats.forEach((mat) => {
+        if (!mat || !mat.emissive) return;
+        const e = mat.emissive;
+        const strength = e.r + e.g + e.b;
+        if (isHinted || strength > 0.05) {
+          mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 0, 2.0);
+          mat.needsUpdate = true;
+        }
+      });
+    });
+
+    // Explicit boost for PC and Lamp meshes (strips/screen) so they read as light sources
+    ['PC', 'Lamp'].forEach((key) => {
+      const item = interactables[key];
+      if (!item) return;
+      item.meshes.forEach((m) => {
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        mats.forEach((mat) => {
+          if (!mat || !mat.emissive) return;
+          const strength = mat.emissive.r + mat.emissive.g + mat.emissive.b;
+          const name = ((m.name || '') + ' ' + (mat.name || '')).toLowerCase();
+          const hinted = /light|lamp|screen|glow|emit|bulb|led|strip|panel/.test(name);
+          if (strength > 0.02 || hinted) {
+            // If it's a lamp/screen-like part but emissive is black, give it a warm/cool glow
+            if (strength <= 0.02 && hinted) {
+              mat.emissive.set(key === 'Lamp' ? 0xffd28a : 0x7af2e8);
+            }
+            mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 0, 2.0);
+            mat.needsUpdate = true;
+          }
+        });
+      });
+    });
+    Object.values(interactables).forEach((item) => {
+      item.meshes.forEach((m) => {
+        const mat = m.material;
+        if (mat) {
+          m.userData._origEmissive = mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000);
+          m.userData._origEmissiveIntensity = mat.emissiveIntensity != null ? mat.emissiveIntensity : 0;
+        }
+      });
+    });
+
+    // Refresh stored original emissive values (after emissive enhancement pass)
+    Object.values(interactables).forEach((item) => {
+      item.meshes.forEach((m) => {
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        mats.forEach((mat) => {
+          if (!mat) return;
+          mat.userData = mat.userData || {};
+          if (mat.emissive) {
+            mat.userData._baseEmissive = mat.emissive.clone();
+            mat.userData._baseEmissiveIntensity = mat.emissiveIntensity != null ? mat.emissiveIntensity : 0;
+          } else {
+            mat.userData._baseEmissive = null;
+            mat.userData._baseEmissiveIntensity = 0;
+          }
+        });
+      });
+    });
+
+    // Position accent lights based on actual object bounds
     if (interactables['monitor']) {
       const b = new THREE.Box3().setFromObject(interactables['monitor'].root);
       const c = b.getCenter(new THREE.Vector3());
-      screenGlow.position.set(c.x, c.y, c.z + 0.3);
+      screenGlow.position.set(c.x, c.y, c.z + 0.4);
+      screenGlowBase = 2.2;
+      screenGlow.intensity = screenGlowBase;
+
+      // Nudge focus slightly toward monitor / desk surface center
+      DEFAULT_TARGET.x = c.x * 0.25;
+      DEFAULT_TARGET.y = Math.max(0.55, Math.min(c.y * 0.62, size2.y * 0.55));
+      DEFAULT_TARGET.z = c.z * 0.15;
+      controls.target.copy(DEFAULT_TARGET);
+      camera.lookAt(DEFAULT_TARGET);
+      controls.update();
+    } else {
+      camera.lookAt(DEFAULT_TARGET);
+    }
+    // Ensure the stored default matches the final framed view
+    DEFAULT_CAM_POS.copy(camera.position);
+    DEFAULT_TARGET.copy(controls.target);
+    if (interactables['PC']) {
+      const b = new THREE.Box3().setFromObject(interactables['PC'].root);
+      const c = b.getCenter(new THREE.Vector3());
+      const s = b.getSize(new THREE.Vector3());
+      // front panel side (toward camera / +Z)
+      pcNeon.position.set(c.x, c.y + s.y * 0.1, b.max.z + s.z * 0.35);
+      pcNeon.intensity = 10;
+    } else {
+      pcNeon.position.set(center2.x + size2.x * 0.25, size2.y * 0.45, center2.z + size2.z * 0.35);
+    }
+    if (interactables['Lamp']) {
+      const b = new THREE.Box3().setFromObject(interactables['Lamp'].root);
+      const c = b.getCenter(new THREE.Vector3());
+      const s = b.getSize(new THREE.Vector3());
+      lampNeon.position.set(c.x, b.max.y + s.y * 0.15, c.z);
+      lampNeon.intensity = 12;
+    } else {
+      lampNeon.position.set(center2.x - size2.x * 0.3, size2.y * 0.9, center2.z - size2.z * 0.2);
     }
 
     hideLoading();
     showMobileTip();
     console.log('Interactables:', Object.keys(interactables));
+    console.log('Model size:', size2, 'center:', center2);
   },
   (xhr) => {
     const total = xhr.total || 176740;
@@ -232,16 +423,20 @@ function applyHighlight(key, on) {
   const item = interactables[key];
   if (!item) return;
   item.meshes.forEach((m) => {
-    const mat = m.material;
-    if (!mat || !mat.emissive) return;
-    if (on) {
-      mat.emissive.setHex(0x35e0d0);
-      mat.emissiveIntensity = 0.35;
-    } else {
-      mat.emissive.copy(m.userData._origEmissive || new THREE.Color(0x000000));
-      mat.emissiveIntensity = m.userData._origEmissiveIntensity ?? 0;
-    }
-    mat.needsUpdate = true;
+    const mats = Array.isArray(m.material) ? m.material : [m.material];
+    mats.forEach((mat) => {
+      if (!mat || !mat.emissive) return;
+      const base = mat.userData && mat.userData._baseEmissive ? mat.userData._baseEmissive : (m.userData._origEmissive || new THREE.Color(0x000000));
+      const baseI = (mat.userData && typeof mat.userData._baseEmissiveIntensity === 'number') ? mat.userData._baseEmissiveIntensity : (m.userData._origEmissiveIntensity ?? 0);
+      if (on) {
+        mat.emissive.setHex(0x35e0d0);
+        mat.emissiveIntensity = Math.max(baseI, 0.45);
+      } else {
+        mat.emissive.copy(base);
+        mat.emissiveIntensity = baseI;
+      }
+      mat.needsUpdate = true;
+    });
   });
 }
 
@@ -1220,7 +1415,7 @@ renderer.setAnimationLoop((now) => {
   updateCameraAnim(now);
   controls.update();
   // subtle pulse for screen glow
-  screenGlow.intensity = 2.2 + Math.sin(now * 0.0015) * 0.25;
+  screenGlow.intensity = screenGlowBase + Math.sin(now * 0.0015) * 0.25;
   renderer.render(scene, camera);
 });
 
