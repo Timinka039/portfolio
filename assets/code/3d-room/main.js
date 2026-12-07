@@ -40,11 +40,17 @@ controls.enablePan = false;
    LIGHTING (studio + neon) / ENVIRONMENT
    ========================= */
 // Procedural environment for realistic plastic/metal reflections
-const pmrem = new THREE.PMREMGenerator(renderer);
-const roomEnv = new RoomEnvironment();
-scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
-scene.environmentIntensity = 0.4;
-pmrem.dispose();
+try {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const roomEnv = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+  scene.environmentIntensity = 0.4;
+  if (roomEnv && typeof roomEnv.dispose === 'function') roomEnv.dispose();
+  pmrem.dispose();
+} catch (e) {
+  console.warn('RoomEnvironment init failed, fallback to direct lights only:', e);
+  scene.environment = null;
+}
 
 // Soft fill (cool blue-violet)
 const hemiLight = new THREE.HemisphereLight(0x9db7ff, 0x2a1f3a, 0.55);
@@ -86,6 +92,7 @@ scene.add(lampNeon);
 const screenGlow = new THREE.PointLight(0x7a8cff, 2.0, 3.5, 2);
 screenGlow.position.set(0, 1.25, 0.2);
 scene.add(screenGlow);
+let screenGlowBase = 2.0;
 
 const floorGeo = new THREE.CircleGeometry(8, 64);
 const floorMat = new THREE.MeshStandardMaterial({ color: 0x171724, roughness: 0.92, metalness: 0.06 });
@@ -244,12 +251,24 @@ function loadModel() {
     // Screen: make it a real glowing display
     if (interactables['screen'] && interactables['screen'].meshes.length) {
       screenMesh = interactables['screen'].meshes[0];
-      screenMesh.material = screenMesh.material.clone();
-      screenMesh.material.emissive = new THREE.Color(0x6f7cff);
-      screenMesh.material.emissiveIntensity = 1.2;
-      screenMesh.material.needsUpdate = true;
-      screenMesh.userData._origEmissive = screenMesh.material.emissive.clone();
-      screenMesh.userData._origEmissiveIntensity = 1.2;
+      const applyScreenMat = (mat) => {
+        const m = mat.clone();
+        if ('emissive' in m) {
+          m.emissive = new THREE.Color(0x6f7cff);
+          m.emissiveIntensity = 1.2;
+        }
+        m.needsUpdate = true;
+        return m;
+      };
+      if (Array.isArray(screenMesh.material)) {
+        screenMesh.material = screenMesh.material.map((mat) => mat ? applyScreenMat(mat) : mat);
+      } else if (screenMesh.material) {
+        screenMesh.material = applyScreenMat(screenMesh.material);
+      }
+      // store base emissive on mesh for hover restore fallback
+      const sm = Array.isArray(screenMesh.material) ? screenMesh.material[0] : screenMesh.material;
+      screenMesh.userData._origEmissive = (sm && sm.emissive) ? sm.emissive.clone() : new THREE.Color(0x6f7cff);
+      screenMesh.userData._origEmissiveIntensity = (sm && typeof sm.emissiveIntensity === 'number') ? sm.emissiveIntensity : 1.2;
     }
 
     // Emissive accents on PC/Lamp (light strips/screen) for realistic glow
@@ -292,16 +311,6 @@ function loadModel() {
         });
       });
     });
-    Object.values(interactables).forEach((item) => {
-      item.meshes.forEach((m) => {
-        const mat = m.material;
-        if (mat) {
-          m.userData._origEmissive = mat.emissive ? mat.emissive.clone() : new THREE.Color(0x000000);
-          m.userData._origEmissiveIntensity = mat.emissiveIntensity != null ? mat.emissiveIntensity : 0;
-        }
-      });
-    });
-
     // Refresh stored original emissive values (after emissive enhancement pass)
     Object.values(interactables).forEach((item) => {
       item.meshes.forEach((m) => {
@@ -309,11 +318,11 @@ function loadModel() {
         mats.forEach((mat) => {
           if (!mat) return;
           mat.userData = mat.userData || {};
-          if (mat.emissive) {
+          if (mat.emissive && typeof mat.emissive.clone === 'function') {
             mat.userData._baseEmissive = mat.emissive.clone();
             mat.userData._baseEmissiveIntensity = mat.emissiveIntensity != null ? mat.emissiveIntensity : 0;
           } else {
-            mat.userData._baseEmissive = null;
+            mat.userData._baseEmissive = new THREE.Color(0x000000);
             mat.userData._baseEmissiveIntensity = 0;
           }
         });
@@ -367,9 +376,14 @@ function loadModel() {
     console.log('Model size:', size2, 'center:', center2);
       } catch (e) {
         console.error('Scene setup error after GLB load:', e);
-        loadingPercent.textContent = 'Ошибка инициализации сцены';
+        const msg = (e && (e.message || e.toString())) ? (e.message || e.toString()) : 'unknown';
+        loadingPercent.textContent = 'Ошибка инициализации сцены: ' + msg;
         loadingFill.style.width = '100%';
         loadingFill.style.background = '#ff6b7a';
+        const hint = document.createElement('div');
+        hint.style.cssText = 'margin-top:10px;font-size:12px;color:#ffb3bd;line-height:1.5;word-break:break-word;';
+        hint.textContent = 'Откройте консоль (F12) для деталей.';
+        loadingPercent.insertAdjacentElement('afterend', hint);
       }
       },
       (xhr) => {
@@ -393,7 +407,7 @@ function loadModel() {
         loadingFill.style.background = '#ff6b7a';
         const hint = document.createElement('div');
         hint.style.cssText = 'margin-top:10px;font-size:12px;color:#ffb3bd;line-height:1.5;word-break:break-word;';
-        hint.textContent = msg + ' (путь: ' + url + '). Откройте через локальный сервер/Pages (не file://).';
+        hint.textContent = msg + ' (путь: ' + url + '). Откройте через локальный сервер / GitHub Pages (не file://).';
         loadingPercent.insertAdjacentElement('afterend', hint);
       }
     );

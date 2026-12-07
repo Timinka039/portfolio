@@ -295,6 +295,27 @@
       }
     }
   </script>
-  <script type="module" src="main.js"></script>
+  <script>
+    window.addEventListener('error', function(e){
+      try {
+        var lp=document.getElementById('loadingPercent');
+        var lf=document.getElementById('loadingFill');
+        var msg=(e && (e.message || (e.error && e.error.message))) || 'unknown';
+        if(lp){ lp.textContent='Ошибка: ' + msg; }
+        if(lf){ lf.style.width='100%'; lf.style.background='#ff6b7a'; }
+      } catch(_) {}
+    });
+    window.addEventListener('unhandledrejection', function(e){
+      try {
+        var lp=document.getElementById('loadingPercent');
+        var lf=document.getElementById('loadingFill');
+        var r=e && e.reason;
+        var msg=(r && (r.message || r.toString())) || 'unknown';
+        if(lp){ lp.textContent='Ошибка: ' + msg; }
+        if(lf){ lf.style.width='100%'; lf.style.background='#ff6b7a'; }
+      } catch(_) {}
+    });
+  </script>
+  <script type="module" src="main.js?v=20260406"></script>
 </body>
 </html>
